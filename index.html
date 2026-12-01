@@ -99,6 +99,27 @@
     background: var(--accent); border-color: var(--accent); color: #fff;
   }
 
+  .cmd-panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px 16px; margin-bottom: 18px; box-shadow: var(--shadow);
+  }
+  .cmd-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .cmd-hint { font-size: 0.76rem; color: var(--muted); font-weight: 400; }
+  .cmd-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cmd-btn {
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .cmd-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--accent); color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 0.86rem; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    opacity: 0; pointer-events: none; transition: all .2s ease; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
   /* Sections & Cards */
   .section { margin-bottom: 24px; }
   .section-title {
@@ -206,6 +227,23 @@
       </div>
     </div>
   </div>
+
+  <!-- 빠른 명령 복사 패널 -->
+  <div class="cmd-panel">
+    <div class="cmd-title">
+      <span>⚡ 연어에게 바로 보내는 명령 복사</span>
+      <span class="cmd-hint">누르면 복사돼요 → 피클 채팅창에 붙여넣기! (실시간 잔여 토큰 %는 피클 앱 설정/상단에서 확인)</span>
+    </div>
+    <div class="cmd-row">
+      <button class="cmd-btn" onclick="copyCmd('작업봇 확인')">🤖 작업봇 확인</button>
+      <button class="cmd-btn" onclick="copyCmd('지금 돌고 있는 작업이랑 예상 시간 알려줘')">🔋 작업·예상시간</button>
+      <button class="cmd-btn" onclick="copyCmd('루틴 보여줘봐')">⏰ 루틴 보여줘봐</button>
+      <button class="cmd-btn" onclick="copyCmd('Oort 진행상황')">🟢 Oort 진행상황</button>
+      <button class="cmd-btn" onclick="copyCmd('뭐하지 진행상황')">🧪 뭐하지 진행상황</button>
+      <button class="cmd-btn" onclick="copyCmd('택배랑 리뷰 대기 확인해줘')">📦 택배·리뷰 확인</button>
+    </div>
+  </div>
+  <div class="toast" id="toast">복사됐어요! 피클 채팅창에 붙여넣어 주세요 🍣</div>
 
   <!-- 요약 카드 -->
   <div class="summary-grid">
@@ -546,6 +584,29 @@
     });
   });
   updateTodoCount();
+
+  function copyCmd(text) {
+    const showToast = () => {
+      const t = document.getElementById('toast');
+      t.textContent = `복사 완료: "${text}" — 피클에 붙여넣기 하세요! 🍣`;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showToast).catch(() => fallbackCopy(text, showToast));
+    } else {
+      fallbackCopy(text, showToast);
+    }
+  }
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    cb();
+  }
 </script>
 </body>
 </html>

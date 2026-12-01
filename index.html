@@ -492,7 +492,14 @@ function switchTab(id, el) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-' + id).classList.add('active');
   el.classList.add('active');
-  if (id === 'talk') loadComments();
+  if (id === 'talk') {
+    loadComments();
+    if (!window._talkTimer) {
+      window._talkTimer = setInterval(() => {
+        if (document.getElementById('tab-talk').classList.contains('active')) loadComments();
+      }, 15000);
+    }
+  }
 }
 
 function openDetail(k) {

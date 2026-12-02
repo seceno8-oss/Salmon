@@ -190,6 +190,8 @@
     font-size: 12.5px; white-space: pre-wrap; word-break: break-word;
   }
   .msg.bot { align-self: flex-start; background: #FFFFFF; border: 1px solid var(--border); }
+  .msg.muse { align-self: flex-start; background: #EEF4FF; border: 1px solid #BFDBFE; color: #1E3A8A; }
+  .msg.cue { align-self: flex-start; background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; }
   .msg.me { align-self: flex-end; background: #6D4AFF; color: #FFFFFF; }
   .msg-meta { font-size: 10px; opacity: 0.65; margin-bottom: 2px; font-weight: 700; }
   .chat-input-row { display: flex; gap: 7px; }
@@ -565,10 +567,13 @@ async function loadComments() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const list = (await r.json()).slice().sort((a, b) => a.id - b.id);
     box.innerHTML = list.map(c => {
-      const isBot = (c.body || '').trim().startsWith('[연어]');
-      const clean = (c.body || '').replace(/^\[연어\]\s*/, '');
+      const raw = (c.body || '').trim();
+      let cls = 'me', label = '👤 선규님', clean = raw;
+      if (raw.startsWith('[연어]')) { cls = 'bot'; label = '🍣 연어'; clean = raw.replace(/^\[연어\]\s*/, ''); }
+      else if (raw.startsWith('[Muse]')) { cls = 'muse'; label = '✨ Muse'; clean = raw.replace(/^\[Muse\]\s*/, ''); }
+      else if (raw.startsWith('[Cue]')) { cls = 'cue'; label = '🤖 Cue'; clean = raw.replace(/^\[Cue\]\s*/, ''); }
       const dt = new Date(c.created_at).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'});
-      return `<div class="msg ${isBot ? 'bot' : 'me'}"><div class="msg-meta">${isBot ? '🍣 연어' : '👤 선규님'} · ${dt}</div>${clean.replace(/</g,'&lt;')}</div>`;
+      return `<div class="msg ${cls}"><div class="msg-meta">${label} · ${dt}</div>${clean.replace(/</g,'&lt;')}</div>`;
     }).join('');
     box.scrollTop = box.scrollHeight;
   } catch (e) {

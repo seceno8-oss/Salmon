@@ -563,12 +563,17 @@ async function loadComments() {
     return;
   }
   try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/issues/${ISSUE}/comments?per_page=100&sort=created&direction=desc&_=${Date.now()}`, {
-      cache: 'no-store',
-      headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json' }
-    });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const list = (await r.json()).slice().sort((a, b) => a.id - b.id);
+    const hdrs = { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json' };
+    const ir = await fetch(`https://api.github.com/repos/${REPO}/issues/${ISSUE}?_=${Date.now()}`, { cache: 'no-store', headers: hdrs });
+    if (!ir.ok) throw new Error('HTTP ' + ir.status);
+    const issueInfo = await ir.json();
+    const total = issueInfo.comments || 0;
+    const lastPage = Math.max(1, Math.ceil(total / 100));
+    const pages = lastPage > 1 ? [lastPage - 1, lastPage] : [1];
+    const resps = await Promise.all(pages.map(p => fetch(`https://api.github.com/repos/${REPO}/issues/${ISSUE}/comments?per_page=100&page=${p}&_=${Date.now()}`, { cache: 'no-store', headers: hdrs })));
+    for (const r of resps) { if (!r.ok) throw new Error('HTTP ' + r.status); }
+    const arrays = await Promise.all(resps.map(r => r.json()));
+    const list = arrays.flat().sort((a, b) => a.id - b.id).slice(-100);
     box.innerHTML = list.map(c => {
       const raw = (c.body || '').trim();
       let cls = 'me', label = '👤 선규님', clean = raw;

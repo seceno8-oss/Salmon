@@ -192,6 +192,8 @@
   .msg.bot { align-self: flex-start; background: #FFFFFF; border: 1px solid var(--border); }
   .msg.muse { align-self: flex-start; background: #EEF4FF; border: 1px solid #BFDBFE; color: #1E3A8A; }
   .msg.cue { align-self: flex-start; background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; }
+  .nav-btn { position: relative; }
+  .tab-badge { display:none; position:absolute; top:3px; right:20%; min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:#EF4444; color:#fff; font-size:10px; font-weight:800; line-height:16px; text-align:center; }
   .msg.me { align-self: flex-end; background: #6D4AFF; color: #FFFFFF; }
   .msg-meta { font-size: 10px; opacity: 0.65; margin-bottom: 2px; font-weight: 700; }
   .chat-input-row { display: flex; gap: 7px; }
@@ -420,6 +422,7 @@
       <div class="sec-title">
         <span>💬 연어 비서실 톡방</span>
         <div style="display:flex; gap:5px;">
+          <button class="mini-btn" id="notifBtn" onclick="enableNotif()">🔔 알림</button>
           <button class="mini-btn" onclick="loadComments()">🔄 새로고침</button>
           <button class="mini-btn" onclick="togglePat()">🔑 토큰</button>
         </div>
@@ -452,7 +455,7 @@
     <button class="nav-btn active" onclick="switchTab('home', this)"><span class="nav-ico">🏠</span>홈</button>
     <button class="nav-btn" onclick="switchTab('schedule', this)"><span class="nav-ico">📅</span>일정</button>
     <button class="nav-btn" onclick="switchTab('check', this)"><span class="nav-ico">✅</span>체크</button>
-    <button class="nav-btn" onclick="switchTab('talk', this)"><span class="nav-ico">💬</span>톡방</button>
+    <button class="nav-btn" onclick="switchTab('talk', this)"><span class="nav-ico">💬</span>톡방<span id="talkBadge" class="tab-badge">0</span></button>
   </div>
 </div>
 
@@ -501,7 +504,7 @@ function switchTab(id, el) {
         if (!document.hidden && document.getElementById('tab-talk').classList.contains('active')) loadComments();
       });
       window._talkTimer = setInterval(() => {
-        if (document.getElementById('tab-talk').classList.contains('active')) loadComments();
+        if (localStorage.getItem(PAT_KEY)) loadComments();
       }, 15000);
     }
   }
@@ -576,8 +579,43 @@ async function loadComments() {
       return `<div class="msg ${cls}"><div class="msg-meta">${label} · ${dt}</div>${clean.replace(/</g,'&lt;')}</div>`;
     }).join('');
     box.scrollTop = box.scrollHeight;
+    if (list.length) {
+      const latest = list[list.length - 1];
+      const lastSeen = Number(localStorage.getItem('salmon_last_seen_id') || 0);
+      const isTalkActive = document.getElementById('tab-talk').classList.contains('active');
+      if (isTalkActive) {
+        localStorage.setItem('salmon_last_seen_id', latest.id);
+        updateBadge(0);
+      } else if (lastSeen && latest.id > lastSeen) {
+        const unread = list.filter(c => c.id > lastSeen).length;
+        updateBadge(unread);
+        if (window._lastNotifiedId !== latest.id && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          window._lastNotifiedId = latest.id;
+          new Notification('🍣 연어 비서실 톡방', { body: (latest.body || '').slice(0, 80) });
+        }
+      } else if (!lastSeen) {
+        localStorage.setItem('salmon_last_seen_id', latest.id);
+      }
+    }
   } catch (e) {
     box.innerHTML = '<div style="color:#B91C1C;font-size:12px;padding:12px;">불러오기 실패: ' + e.message + '</div>';
+  }
+}
+function updateBadge(n) {
+  const b = document.getElementById('talkBadge');
+  if (!b) return;
+  if (n > 0) { b.textContent = n > 99 ? '99+' : n; b.style.display = 'inline-block'; }
+  else { b.style.display = 'none'; }
+}
+async function enableNotif() {
+  if (typeof Notification === 'undefined') { showToast('이 브라우저는 알림 미지원이에요'); return; }
+  const p = await Notification.requestPermission();
+  const btn = document.getElementById('notifBtn');
+  if (p === 'granted') {
+    if (btn) btn.textContent = '🔔 알림ON';
+    showToast('톡방 브라우저 알림이 켜졌어요!');
+  } else {
+    showToast('알림 권한이 거부되었어요');
   }
 }
 async function sendTalk() {
